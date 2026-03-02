@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Mesaj — Yaz, Tarat, Oku</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Syne+Mono&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #222;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --text: #f0f0f0;
+    --muted: #666;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 60px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    margin-bottom: 48px;
+    text-align: center;
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  h1 em { font-style: normal; color: var(--accent); }
+
+  .subtitle {
+    color: var(--muted);
+    margin-top: 12px;
+    font-size: 1rem;
+    font-family: 'Syne Mono', monospace;
+  }
+
+  /* ── BÖLÜM BAŞLIĞI ── */
+  .sec-title {
+    font-family: 'Syne Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sec-title::after { content: ''; flex:1; height:1px; background:var(--border); }
+
+  /* ── ARAMA KUTUSU ── */
+  .search-wrap {
+    display: flex;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 8px 8px 18px;
+    margin-bottom: 6px;
+    transition: border-color 0.2s;
+  }
+
+  .search-wrap:focus-within { border-color: #444; }
+
+  .search-hash {
+    font-family: 'Syne Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    font-weight: 700;
+    align-self: center;
+    user-select: none;
+  }
+
+  .search-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Syne Mono', monospace;
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+    min-width: 0;
+  }
+
+  .search-input::placeholder { color: var(--muted); }
+
+  .search-btn {
+    padding: 10px 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .search-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .search-hint { font-family:'Syne Mono',monospace; font-size:0.63rem; color:var(--muted); margin-bottom:4px; }
+  .search-err  { font-family:'Syne Mono',monospace; font-size:0.7rem; color:var(--accent2); margin-top:4px; display:none; }
+
+  /* ── QR LİSTESİ ── */
+  
+
+  
+
+  
+
+  
+
+  
+
+  /* ── AYIRICI ── */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .divider-line { flex:1; height:1px; background:var(--border); }
+
+  .divider-label {
+    font-family: 'Syne Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* ── QR OLUŞTURMA KARTI ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 20px; right: 20px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-family: 'Syne Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    padding: 16px;
+    resize: vertical;
+    min-height: 140px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,255,71,0.08); }
+  textarea::placeholder { color: var(--muted); }
+
+  .char-count {
+    text-align: right;
+    font-family: 'Syne Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 6px;
+    transition: color 0.2s;
+  }
+
+  .char-count.warn { color: var(--accent2); }
+
+  .btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 16px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,255,71,0.25); }
+  .btn:active { transform: translateY(0); }
+  .btn.loading { opacity: 0.7; pointer-events: none; }
+
+  /* Sonuç */
+  .result { margin-top: 32px; display: none; animation: slideUp 0.4s cubic-bezier(0.16,1,0.3,1); }
+  .result.show { display: block; }
+
+  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  .result-inner {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .qr-wrap {
+    flex-shrink: 0;
+    background: #fff;
+    padding: 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+  .qr-wrap:hover { box-shadow: 0 0 0 3px var(--accent); transform: scale(1.02); }
+
+  #qrcode canvas, #qrcode img { display: block; border-radius: 4px; }
+
+  .result-info { flex: 1; min-width: 200px; }
+
+  .result-info h3 {
+    font-size: 0.72rem;
+    font-family: 'Syne Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .result-text-preview {
+    color: #aaa;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    word-break: break-word;
+    max-height: 60px;
+    overflow: hidden;
+  }
+
+  .url-label {
+    font-family: 'Syne Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    margin-top: 10px;
+  }
+
+  .url-label.share { color: var(--accent); }
+  .url-label.owner { color: #34d399; }
+
+  .url-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-family: 'Syne Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    word-break: break-all;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .url-box:hover { border-color: var(--accent); color: var(--accent); }
+  .url-box.owner:hover { border-color: #34d399; color: #34d399; }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+  .btn-sm {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid;
+  }
+
+  .btn-sm.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .btn-sm.secondary { background: transparent; color: var(--text); border-color: var(--border); }
+  .btn-sm.green { background: transparent; color: #34d399; border-color: #34d399; }
+  .btn-sm:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .new-btn {
+    margin-top: 16px;
+    width: 100%;
+    padding: 11px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .new-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .error-msg { color: var(--accent2); font-size: 0.85rem; margin-top: 8px; font-family: 'Syne Mono', monospace; display: none; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent); color: var(--bg);
+    padding: 12px 24px; border-radius: 100px;
+    font-weight: 700; font-size: 0.85rem;
+    transition: transform 0.3s cubic-bezier(0.16,1,0.3,1);
+    z-index: 100; font-family: 'Syne', sans-serif;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  footer {
+    text-align: center; margin-top: 60px; color: var(--muted);
+    font-family: 'Syne Mono', monospace; font-size: 0.7rem; letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Başlık -->
+  <header>
+    <h1>QR <em>Mesaj</em></h1>
+    <p class="subtitle">// yaz → qr al → tarat → oku</p>
+  </header>
+
+  <!-- ── BÖLÜM 1: QR ARA & LİSTE ── -->
+  <div class="sec-title">// qr kodunu bul veya ara</div>
+
+  <div class="search-wrap">
+    <span class="search-hash">#</span>
+    <input
+      class="search-input"
+      id="searchInput"
+      type="text"
+      placeholder="Kod gir... (örn: 3bb8c618)"
+      maxlength="8"
+      autocomplete="off"
+      spellcheck="false"
+    >
+    <button class="search-btn" onclick="searchQR()">→ Aç</button>
+  </div>
+  <div class="search-hint">// kodu gir ve direkt aç, ya da aşağıdan seç</div>
+  <div class="search-err" id="searchErr"></div>
+
+
+
+  <!-- Ayırıcı -->
+  <div class="divider">
+    <div class="divider-line"></div>
+    <div class="divider-label">✦ yeni qr oluştur</div>
+    <div class="divider-line"></div>
+  </div>
+
+  <!-- ── BÖLÜM 2: QR OLUŞTUR ── -->
+  <div class="card">
+    <label>Mesajını Yaz</label>
+    <textarea id="textInput" placeholder="Buraya istediğin mesajı yaz... (not, şiir, bağlantı, sır 🤫)" maxlength="1000"></textarea>
+    <div class="char-count"><span id="count">0</span> / 1000</div>
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="btn" id="generateBtn" onclick="generate()">⬛ QR Kod Oluştur</button>
+
+    <div class="result" id="result">
+      <div class="result-inner">
+        <div class="qr-wrap" onclick="openQRPage()" title="Sayfayı aç">
+          <div id="qrcode"></div>
+        </div>
+        <div class="result-info">
+          <h3>✓ QR Hazır</h3>
+          <div class="result-text-preview" id="textPreview"></div>
+
+          <div class="url-label share">📤 Paylaş Linki</div>
+          <div class="url-box" id="urlBox" onclick="copyUrl()" title="Kopyala"></div>
+
+          <div class="url-label owner">👑 Sahip Linki — sadece sen sakla!</div>
+          <div class="url-box owner" id="ownerUrlBox" onclick="copyOwnerUrl()" title="Sahip linki — kopyala"></div>
+
+          <div class="actions">
+            <button class="btn-sm primary" onclick="openQRPage()">↗ Sayfayı Aç</button>
+            <button class="btn-sm secondary" onclick="downloadQR()">↓ PNG İndir</button>
+            <button class="btn-sm secondary" onclick="copyUrl()">🔗 Paylaş</button>
+            <button class="btn-sm green" onclick="copyOwnerUrl()">👑 Sahip</button>
+          </div>
+        </div>
+      </div>
+      <button class="new-btn" onclick="resetForm()">+ Yeni QR Oluştur</button>
+    </div>
+  </div>
+
+  <footer>qr mesaj © 2026 — flask + qrcode.js</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Karakter sayacı ──
+const textInput = document.getElementById('textInput');
+const countEl   = document.getElementById('count');
+const charCount = document.querySelector('.char-count');
+
+textInput.addEventListener('input', () => {
+  const len = textInput.value.length;
+  countEl.textContent = len;
+  charCount.classList.toggle('warn', len > 800);
+});
+
+let currentUrl = '';
+let currentOwnerUrl = '';
+
+// ── QR Oluştur ──
+async function generate() {
+  const text = textInput.value.trim();
+  if (!text) { showError('Önce bir şeyler yaz!'); return; }
+
+  const btn = document.getElementById('generateBtn');
+  btn.classList.add('loading');
+  btn.textContent = '⏳ Oluşturuluyor...';
+  hideError();
+
+  try {
+    const res = await fetch('/api/create', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text})
+    });
+    const data = await res.json();
+    if (!res.ok) { showError(data.error); return; }
+
+    currentUrl = data.url;
+    currentOwnerUrl = data.owner_url;
+    showResult(text, data.url, data.owner_url);
+  } catch(e) {
+    showError('Bağlantı hatası! Flask çalışıyor mu?');
+  } finally {
+    btn.classList.remove('loading');
+    btn.textContent = '⬛ QR Kod Oluştur';
+  }
+}
+
+function showResult(text, url, ownerUrl) {
+  console.log('QR oluşturuluyor:', url);
+  const qrDiv = document.getElementById('qrcode');
+  qrDiv.innerHTML = '';
+
+  new QRCode(qrDiv, {
+    text: url,
+    width: 180,
+    height: 180,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  document.getElementById('textPreview').textContent =
+    text.length > 80 ? text.slice(0, 80) + '…' : text;
+  document.getElementById('urlBox').textContent = url;
+  document.getElementById('ownerUrlBox').textContent = ownerUrl;
+
+  const result = document.getElementById('result');
+  result.classList.add('show');
+  result.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+
+function downloadQR() {
+  const canvas = document.querySelector('#qrcode canvas');
+  if (!canvas) {
+    const img = document.querySelector('#qrcode img');
+    if (img) { const a = document.createElement('a'); a.href = img.src; a.download = 'qr.png'; a.click(); }
+    return;
+  }
+  const out = document.createElement('canvas');
+  const pad = 24;
+  out.width = canvas.width + pad * 2;
+  out.height = canvas.height + pad * 2;
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(canvas, pad, pad);
+  const a = document.createElement('a');
+  a.download = 'qr-mesaj.png';
+  a.href = out.toDataURL('image/png');
+  a.click();
+  showToast('QR indirildi!');
+}
+
+function openQRPage()   { if (currentUrl) window.open(currentUrl, '_blank'); }
+function copyUrl()      { navigator.clipboard.writeText(currentUrl).then(() => showToast('Paylaş linki kopyalandı!')); }
+function copyOwnerUrl() { navigator.clipboard.writeText(currentOwnerUrl).then(() => showToast('Sahip linki kopyalandı!')); }
+
+function resetForm() {
+  textInput.value = '';
+  countEl.textContent = '0';
+  charCount.classList.remove('warn');
+  document.getElementById('result').classList.remove('show');
+  textInput.focus();
+}
+
+// ── QR Arama ──
+function searchQR() {
+  const raw = document.getElementById('searchInput').value.trim().replace(/^#/, '');
+  if (!raw) { showSearchErr('Bir kod gir!'); return; }
+  if (!/^[a-f0-9]{6,8}$/i.test(raw)) { showSearchErr('Geçersiz format. Örnek: 3bb8c618'); return; }
+  hideSearchErr();
+  window.open('/view/' + raw.toLowerCase(), '_blank');
+}
+
+document.getElementById('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchQR();
+});
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  if (e.target.value.startsWith('#')) e.target.value = e.target.value.slice(1);
+  hideSearchErr();
+});
+
+
+// ── Yardımcılar ──
+function showError(msg)       { const e = document.getElementById('errorMsg'); e.textContent='⚠ '+msg; e.style.display='block'; }
+function hideError()          { document.getElementById('errorMsg').style.display='none'; }
+function showSearchErr(msg)   { const e = document.getElementById('searchErr'); e.textContent='⚠ '+msg; e.style.display='block'; }
+function hideSearchErr()      { document.getElementById('searchErr').style.display='none'; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+textInput.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') generate(); });
+
+</script>
+</body>
+</html>
